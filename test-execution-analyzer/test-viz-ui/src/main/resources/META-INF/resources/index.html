@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TestViz Engine | Analytics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap");
+        body {
+            font-family: "Inter", sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        .pass {
+            background-color: #10b981;
+            box-shadow: 0 0 8px #10b981;
+        }
+        .fail {
+            background-color: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+        }
+        .flaky {
+            background-color: #f59e0b;
+            box-shadow: 0 0 8px #f59e0b;
+        }
+    </style>
+</head>
+<body class="p-6 lg:p-10">
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 space-y-3"></div>
+
+    <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-3xl font-bold tracking-tight text-white flex items-center gap-2">
+                <i data-lucide="shield-check" class="text-indigo-500 w-8 h-8"></i>
+                TestViz Engine
+                <span class="text-sm font-normal bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded ml-2">v1.0 (Java 25)</span>
+            </h1>
+            <p class="text-slate-400 mt-1 text-sm">Real-time test execution and code coverage intelligence.</p>
+        </div>
+        <div class="flex gap-3">
+            <span id="buildStatusBadge" class="self-center text-xs font-semibold px-3 py-2 rounded-lg border border-slate-600 text-slate-300">
+                Build: Unknown
+            </span>
+            <button onclick="fetchData()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg transition-all font-semibold text-sm">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i> Refresh Data
+            </button>
+            <div id="lastUpdated" class="text-xs text-slate-500 self-center">Last updated: --</div>
+        </div>
+    </header>
+
+    <div id="emptyStateBanner" class="hidden mb-8 rounded-lg border border-amber-400/30 bg-amber-500/10 p-4 text-amber-300">
+        No reports uploaded yet. Upload JUnit/JaCoCo XML reports to see live analytics.
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="glass-card p-5">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Total Tests</p>
+                    <h2 id="totalTests" class="text-4xl font-bold mt-2">--</h2>
+                </div>
+                <div class="p-2 bg-blue-500/10 rounded-lg text-blue-400">
+                    <i data-lucide="beaker"></i>
+                </div>
+            </div>
+            <p id="testsFootnote" class="text-slate-400 text-xs mt-4 font-medium">Waiting for data</p>
+        </div>
+
+        <div class="glass-card p-5">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Pass Rate</p>
+                    <h2 id="passRate" class="text-4xl font-bold mt-2">--%</h2>
+                </div>
+                <div class="p-2 bg-emerald-500/10 rounded-lg text-emerald-400">
+                    <i data-lucide="check-circle-2"></i>
+                </div>
+            </div>
+            <div class="w-full bg-slate-700 h-1.5 rounded-full mt-5 overflow-hidden">
+                <div id="passRateBar" class="bg-emerald-500 h-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="glass-card p-5 border-amber-500/20">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider text-amber-400/80">Flaky Detected</p>
+                    <h2 id="flakyCount" class="text-4xl font-bold mt-2">--</h2>
+                </div>
+                <div class="p-2 bg-amber-500/10 rounded-lg text-amber-400">
+                    <i data-lucide="alert-triangle"></i>
+                </div>
+            </div>
+            <p class="text-slate-500 text-xs mt-4 italic">Status flips in last 5 runs</p>
+        </div>
+
+        <div class="glass-card p-5 border-indigo-500/20">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-slate-400 text-xs font-semibold uppercase tracking-wider text-indigo-400">Code Coverage</p>
+                    <h2 id="coverageStat" class="text-4xl font-bold mt-2">--%</h2>
+                </div>
+                <div class="p-2 bg-indigo-500/10 rounded-lg text-indigo-400">
+                    <i data-lucide="activity"></i>
+                </div>
+            </div>
+            <p class="text-indigo-400 text-xs mt-4 flex items-center gap-1 font-medium">
+                <i data-lucide="sparkles" class="w-3 h-3"></i> Master JaCoCo aggregate (LINE)
+            </p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div class="glass-card p-6 flex flex-col items-center">
+            <h3 class="text-lg font-semibold self-start mb-4">Coverage Health</h3>
+            <div class="relative w-full max-w-[250px]">
+                <canvas id="gaugeChart"></canvas>
+                <div class="absolute inset-0 flex items-center justify-center pt-10">
+                    <span id="gaugeValue" class="text-3xl font-bold">0%</span>
+                </div>
+            </div>
+            <p id="gaugeFootnote" class="text-slate-400 text-sm mt-4 text-center">Waiting for coverage data.</p>
+        </div>
+
+        <div class="glass-card p-6 lg:col-span-2">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold">Moving Average Coverage Trend</h3>
+                <span class="text-xs text-slate-500 bg-slate-800 px-2 py-1 rounded">Gatherers.windowSliding(10)</span>
+            </div>
+            <div class="h-64">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="glass-card p-6">
+            <h3 class="text-lg font-semibold mb-4">Execution Snapshot (Last 50)</h3>
+            <div id="heatmap" class="grid grid-cols-10 gap-2"></div>
+            <div class="flex gap-4 mt-6 text-[10px] uppercase tracking-tighter text-slate-500 font-bold">
+                <div class="flex items-center gap-1"><div class="status-dot pass"></div> Pass</div>
+                <div class="flex items-center gap-1"><div class="status-dot fail"></div> Fail/Error</div>
+                <div class="flex items-center gap-1"><div class="status-dot flaky"></div> Flaky</div>
+            </div>
+        </div>
+
+        <div class="glass-card p-6 lg:col-span-2 overflow-hidden">
+            <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                <i data-lucide="zap" class="text-amber-500 w-5 h-5"></i>
+                High-Risk Brittle Tests
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="text-slate-500 border-b border-slate-700/50">
+                            <th class="pb-3 font-semibold">Test Case Name</th>
+                            <th class="pb-3 font-semibold">Status Flips</th>
+                            <th class="pb-3 font-semibold">Stability</th>
+                            <th class="pb-3 font-semibold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="flakyTableBody" class="divide-y divide-slate-700/30"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let trendChart;
+        let gaugeChart;
+        let alertStream;
+
+        lucide.createIcons();
+
+        async function fetchData() {
+            try {
+                const [latestRes, trendsRes, flakyRes, masterCoverageRes] = await Promise.all([
+                    fetch("/api/reports/latest"),
+                    fetch("/api/reports/trends"),
+                    fetch("/api/reports/flaky"),
+                    fetch("/api/reports/master-coverage")
+                ]);
+
+                const hasLatest = latestRes.ok && latestRes.status !== 404;
+                const latestRun = hasLatest ? await latestRes.json() : null;
+                const trendsPayload = trendsRes.ok ? await trendsRes.json() : { movingAverages: [] };
+                const flakyPayload = flakyRes.ok ? await flakyRes.json() : [];
+                const masterCoveragePayload = masterCoverageRes.ok
+                    ? await masterCoverageRes.json()
+                    : { masterCoveragePercentage: 0 };
+                let gatePayload = { passed: true, reasons: [] };
+                if (latestRun && latestRun.runId) {
+                    const gateRes = await fetch(`/api/reports/check-gate?runId=${latestRun.runId}&minPss=0.8&minCoverage=80`);
+                    gatePayload = gateRes.ok ? await gateRes.json() : gatePayload;
+                }
+
+                updateUI(
+                    latestRun,
+                    trendsPayload.movingAverages || [],
+                    Array.isArray(flakyPayload) ? flakyPayload : [],
+                    Number(masterCoveragePayload.masterCoveragePercentage || 0),
+                    gatePayload
+                );
+            } catch (err) {
+                console.error("Dashboard sync failed:", err);
+                updateUI(null, [], [], 0, { passed: false, reasons: ["Unable to load gate status."] });
+            }
+        }
+
+        function updateUI(latest, trends, flaky, masterCoverage, gate) {
+            const emptyState = document.getElementById("emptyStateBanner");
+            const hasData = latest !== null;
+            updateBuildStatusBadge(gate);
+
+            if (!hasData) {
+                emptyState.classList.remove("hidden");
+                document.getElementById("totalTests").innerText = "--";
+                document.getElementById("passRate").innerText = "--%";
+                document.getElementById("coverageStat").innerText = "--%";
+                document.getElementById("flakyCount").innerText = flaky.length;
+                document.getElementById("testsFootnote").innerText = "No runs uploaded yet";
+                document.getElementById("passRateBar").style.width = "0%";
+                document.getElementById("gaugeValue").innerText = "0%";
+                document.getElementById("gaugeFootnote").innerText = "Waiting for coverage data.";
+            } else {
+                emptyState.classList.add("hidden");
+                const totalTests = Number(latest.totalTests || 0);
+                const failures = Number(latest.totalFailures || 0);
+                const errors = Number(latest.totalErrors || 0);
+                const skipped = Number(latest.totalSkipped || 0);
+                const passed = Math.max(0, totalTests - failures - errors - skipped);
+                const passRate = totalTests === 0 ? 0 : (passed * 100) / totalTests;
+                const fallbackCoverage = Number(latest.lineCoveragePercentage || 0);
+                const coverage = masterCoverage > 0 ? masterCoverage : fallbackCoverage;
+
+                document.getElementById("totalTests").innerText = totalTests;
+                document.getElementById("passRate").innerText = passRate.toFixed(1) + "%";
+                document.getElementById("coverageStat").innerText = coverage.toFixed(1) + "%";
+                document.getElementById("flakyCount").innerText = flaky.length;
+                document.getElementById("testsFootnote").innerText = `${skipped} skipped | ${failures} failures | ${errors} errors`;
+                document.getElementById("passRateBar").style.width = passRate + "%";
+                document.getElementById("gaugeValue").innerText = coverage.toFixed(0) + "%";
+                document.getElementById("gaugeFootnote").innerText = coverage >= 80
+                    ? "Coverage is healthy and above the 80% threshold."
+                    : "Coverage is below target; prioritize untested paths.";
+
+                updateGauge(coverage);
+            }
+
+            updateTrendChart(trends);
+            updateHeatmap(latest, flaky);
+            updateFlakyTable(flaky);
+            document.getElementById("lastUpdated").innerText = `Last updated: ${new Date().toLocaleTimeString()}`;
+        }
+
+        function updateBuildStatusBadge(gate) {
+            const badge = document.getElementById("buildStatusBadge");
+            const passed = Boolean(gate && gate.passed);
+            badge.textContent = passed ? "Build: Passed" : "Build: Failed";
+            badge.className = passed
+                ? "self-center text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                : "self-center text-xs font-semibold px-3 py-2 rounded-lg border border-red-500/40 bg-red-500/15 text-red-300";
+            badge.title = gate && Array.isArray(gate.reasons) && gate.reasons.length > 0
+                ? gate.reasons.join(" | ")
+                : "";
+        }
+
+        function updateGauge(coverage) {
+            const gaugeCtx = document.getElementById("gaugeChart").getContext("2d");
+            if (gaugeChart) {
+                gaugeChart.destroy();
+            }
+            gaugeChart = new Chart(gaugeCtx, {
+                type: "doughnut",
+                data: {
+                    datasets: [{
+                        data: [coverage, Math.max(0, 100 - coverage)],
+                        backgroundColor: ["#6366f1", "#1e293b"],
+                        borderWidth: 0,
+                        circumference: 180,
+                        rotation: 270,
+                        cutout: "85%"
+                    }]
+                },
+                options: { plugins: { tooltip: { enabled: false } }, responsive: true }
+            });
+        }
+
+        function updateTrendChart(trends) {
+            const trendCtx = document.getElementById("trendChart").getContext("2d");
+            if (trendChart) {
+                trendChart.destroy();
+            }
+            trendChart = new Chart(trendCtx, {
+                type: "line",
+                data: {
+                    labels: trends.map((_, i) => `Window ${i + 1}`),
+                    datasets: [{
+                        label: "Moving Average Coverage",
+                        data: trends,
+                        borderColor: "#6366f1",
+                        backgroundColor: "rgba(99, 102, 241, 0.1)",
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        pointBackgroundColor: "#6366f1"
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: "#64748b" } },
+                        y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#64748b" }, min: 0, max: 100 }
+                    }
+                }
+            });
+        }
+
+        function updateHeatmap(latest, flaky) {
+            const heatmap = document.getElementById("heatmap");
+            heatmap.innerHTML = "";
+
+            const flakySet = new Set((flaky || []).map((f) => f.testName));
+            const failedLike = latest ? Number(latest.totalFailures || 0) + Number(latest.totalErrors || 0) : 0;
+            const total = latest ? Number(latest.totalTests || 0) : 0;
+            const ratio = total === 0 ? 0 : Math.min(1, failedLike / total);
+
+            for (let i = 0; i < 50; i++) {
+                const cell = document.createElement("div");
+                let cls = "pass";
+                if (flakySet.size > 0 && i % Math.max(1, Math.floor(50 / flakySet.size)) === 0) {
+                    cls = "flaky";
+                } else if (Math.random() < ratio) {
+                    cls = "fail";
+                }
+                cell.className = `status-dot ${cls}`;
+                heatmap.appendChild(cell);
+            }
+        }
+
+        function updateFlakyTable(flaky) {
+            const tbody = document.getElementById("flakyTableBody");
+            if (!flaky || flaky.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td class="py-4 text-slate-400" colspan="4">No flaky tests detected yet.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = flaky.map((f) => {
+                const score = f.stabilityScore || "Stable";
+                const pss = Number(f.pss ?? 1);
+                const css = score === "Low"
+                    ? "bg-red-500/10 text-red-400 border-red-500/30"
+                    : score === "Medium"
+                        ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30";
+
+                return `
+                    <tr class="hover:bg-white/5 transition-colors group">
+                        <td class="py-4 font-mono text-xs text-indigo-300">${f.testName}</td>
+                        <td class="py-4 text-slate-300">${f.statusFlipCount}</td>
+                        <td class="py-4">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${css}">
+                                ${score}
+                            </span>
+                        </td>
+                        <td class="py-4 text-slate-400">FLAKY (PSS ${pss.toFixed(2)})</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function connectAlerts() {
+            if (alertStream) {
+                alertStream.close();
+            }
+            alertStream = new EventSource("/api/notifications/stream");
+            alertStream.addEventListener("alert", (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    const pss = Number(payload.pss ?? 0).toFixed(2);
+                    const testName = payload.testName || "unknown";
+                    showToast(`⚠️ High Risk: ${testName} stability dropped to ${pss}!`);
+                } catch (e) {
+                    console.error("Unable to parse alert payload", e);
+                }
+            });
+            alertStream.onerror = () => {
+                // Browser auto-reconnects EventSource; keep this non-fatal.
+                console.warn("Alert stream disconnected; waiting for reconnect.");
+            };
+        }
+
+        function showToast(message) {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = "glass-card border border-amber-500/40 bg-amber-500/10 text-amber-200 px-4 py-3 shadow-lg max-w-sm text-sm";
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "transition-opacity", "duration-300");
+                setTimeout(() => toast.remove(), 320);
+            }, 4500);
+        }
+
+        window.onload = () => {
+            fetchData();
+            connectAlerts();
+        };
+    </script>
+</body>
+</html>

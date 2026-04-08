@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!DOCTYPE report PUBLIC "-//JACOCO//DTD Report 1.1//EN" "report.dtd">
+<report name="TestViz Core Analysis">
+    <sessioninfo id="test-viz-001" start="1712448000000" dump="1712448600000"/>
+    
+    <package name="com/testviz/engine/core">
+        <class name="com/testviz/engine/core/ReportParser" sourcefilename="ReportParser.java">
+            <method name="parseXml" desc="(Ljava/io/File;)V" line="24">
+                <counter type="INSTRUCTION" missed="0" covered="45"/>
+                <counter type="LINE" missed="0" covered="12"/>
+                <counter type="COMPLEXITY" missed="0" covered="3"/>
+                <counter type="METHOD" missed="0" covered="1"/>
+            </method>
+            <counter type="INSTRUCTION" missed="5" covered="120"/>
+            <counter type="LINE" missed="2" covered="28"/>
+            <counter type="COMPLEXITY" missed="1" covered="8"/>
+            <counter type="METHOD" missed="0" covered="4"/>
+        </class>
+        
+        <class name="com/testviz/engine/core/StabilityAnalyzer" sourcefilename="StabilityAnalyzer.java">
+            <method name="calculatePSS" desc="(Ljava/util/List;)D" line="42">
+                <counter type="INSTRUCTION" missed="10" covered="80"/>
+                <counter type="LINE" missed="4" covered="15"/>
+                <counter type="COMPLEXITY" missed="2" covered="5"/>
+                <counter type="METHOD" missed="0" covered="1"/>
+            </method>
+            <counter type="INSTRUCTION" missed="15" covered="150"/>
+            <counter type="LINE" missed="8" covered="45"/>
+            <counter type="COMPLEXITY" missed="3" covered="12"/>
+            <counter type="METHOD" missed="1" covered="6"/>
+        </class>
+        
+        <counter type="INSTRUCTION" missed="20" covered="270"/>
+        <counter type="LINE" missed="10" covered="73"/>
+        <counter type="COMPLEXITY" missed="4" covered="20"/>
+        <counter type="METHOD" missed="1" covered="10"/>
+    </package>
+
+    <package name="com/testviz/engine/api">
+        <class name="com/testviz/engine/api/ReportController" sourcefilename="ReportController.java">
+            <counter type="INSTRUCTION" missed="0" covered="85"/>
+            <counter type="LINE" missed="0" covered="20"/>
+            <counter type="COMPLEXITY" missed="0" covered="5"/>
+            <counter type="METHOD" missed="0" covered="3"/>
+        </class>
+        <counter type="INSTRUCTION" missed="0" covered="85"/>
+        <counter type="LINE" missed="0" covered="20"/>
+        <counter type="COMPLEXITY" missed="0" covered="5"/>
+        <counter type="METHOD" missed="0" covered="3"/>
+    </package>
+
+    <counter type="INSTRUCTION" missed="20" covered="355"/>
+    <counter type="LINE" missed="10" covered="93"/>
+    <counter type="COMPLEXITY" missed="4" covered="25"/>
+    <counter type="METHOD" missed="1" covered="13"/>
+</report>

@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Java
+*.class
+*.jar
+*.war
+hs_err_pid*
+
+# Environment
+.env
+*.env.local
+
+# Cursor / VS Code
+.cursor/
+.vscode/

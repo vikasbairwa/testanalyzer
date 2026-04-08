@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-testviz}
+      POSTGRES_USER: ${POSTGRES_USER:-testviz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-testviz}
+    volumes:
+      - postgres_data_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-testviz} -d ${POSTGRES_DB:-testviz}"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  redis:
+    image: redis:7-alpine
+    platform: linux/amd64
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000"]
+    volumes:
+      - redis_data_prod:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: test-viz-app:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-testviz}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-testviz}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-testviz}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      TESTVIZ_API_KEY: ${TESTVIZ_API_KEY:-change-me}
+      TESTVIZ_CORS_ALLOWED_ORIGIN: ${TESTVIZ_CORS_ALLOWED_ORIGIN:-http://localhost:8080}
+      JAVA_OPTS: -Xms512m -Xmx1536m -XX:+UseG1GC -XX:MaxGCPauseMillis=200
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data_prod:
+  redis_data_prod:

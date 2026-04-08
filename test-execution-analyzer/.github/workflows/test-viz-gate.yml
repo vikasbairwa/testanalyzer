@@ -1,0 +1,49 @@
+name: TestViz Gate Template
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Build and verify
+        run: ./mvnw verify
+
+      - name: Start TestViz services
+        run: docker compose up -d --build
+
+      - name: Wait for TestViz API
+        run: |
+          for i in {1..30}; do
+            if curl -sf http://localhost:8080/api/reports/latest >/dev/null || [ $? -eq 22 ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "TestViz API did not become ready in time."
+          exit 1
+
+      - name: Upload report and enforce PSS gate
+        run: |
+          java -jar test-viz-core/target/test-viz-core-0.0.1-SNAPSHOT.jar \
+            stress-test/junit_fail.xml \
+            --api-base-url http://localhost:8080 \
+            --min-pss 0.8 \
+            --min-coverage 80
+
+      - name: Shutdown services
+        if: always()
+        run: docker compose down -v
