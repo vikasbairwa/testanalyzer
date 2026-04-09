@@ -39,6 +39,10 @@ public class ReportParserService {
      * Parses an XML input stream into a typed {@link ParsedReport} using
      * pattern matching for switch to dispatch based on the root element.
      * Designed to be called from Virtual Threads — all I/O is blocking-friendly.
+     *
+     * @param xmlStream XML input stream for either JUnit or JaCoCo format
+     * @return parsed report instance as either {@link JUnitReport} or {@link JaCoCoReport}
+     * @throws IOException if the input stream cannot be read
      */
     public ParsedReport parse(InputStream xmlStream) throws IOException {
         byte[] bytes = xmlStream.readAllBytes();
@@ -68,6 +72,9 @@ public class ReportParserService {
     /**
      * Produces a human-readable summary of a parsed report using
      * Java 25 record patterns in a switch expression.
+     *
+     * @param report parsed report model
+     * @return formatted summary string for console output
      */
     public String describe(ParsedReport report) {
         return switch (report) {

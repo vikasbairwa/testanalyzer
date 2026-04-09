@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>io.github.vikasbairwa</groupId>
 		<artifactId>test-execution-analyzer</artifactId>
-		<version>0.0.1-SNAPSHOT</version>
+		<version>0.0.2-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>test-viz-ui</artifactId>

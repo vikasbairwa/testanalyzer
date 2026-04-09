@@ -26,6 +26,11 @@ public final class Main {
     private Main() {
     }
 
+    /**
+     * CLI entrypoint for parsing, uploading, and optional gate evaluation.
+     *
+     * @param args command-line arguments (file path and optional flags)
+     */
     public static void main(String[] args) {
         if (args.length == 0 || isHelp(args[0])) {
             printHelp();

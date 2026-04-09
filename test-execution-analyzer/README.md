@@ -135,6 +135,46 @@ This profile is optimized for long-running workloads (restart policies, persiste
 - App artifact: `test-viz-app/target/test-viz-app-0.0.1-SNAPSHOT.jar`
 - Docker runtime image: `test-viz-app:latest` (via `Dockerfile` / compose build)
 
+## Maven Central Deployment (test-viz-core)
+
+The `test-viz-core` module is configured for Central publication with:
+
+- source JAR (`maven-source-plugin`)
+- javadoc JAR with Java 25 preview support (`maven-javadoc-plugin`)
+- GPG signing at `verify` (`maven-gpg-plugin`)
+- Sonatype Central publishing (`central-publishing-maven-plugin`) using server id `central`
+
+### Clean Release Checklist
+
+1. **Preflight**
+   - Confirm you are on the correct branch and working tree is clean.
+   - Ensure `~/.m2/settings.xml` contains Central token under server id `central`.
+   - Ensure GPG is available and unlocked (`gpg --list-secret-keys`).
+
+2. **Set release version at root (non-SNAPSHOT)**
+
+```bash
+./mvnw versions:set -DnewVersion=0.0.1 -DgenerateBackupPoms=false
+```
+
+3. **Build, sign, and publish `test-viz-core`**
+
+```bash
+./mvnw -pl test-viz-core -P release clean verify central-publishing:publish
+```
+
+4. **Verify publication**
+   - Check deployment result in Sonatype Central Portal.
+   - Confirm package appears as `io.github.vikasbairwa:test-viz-core:<version>`.
+
+5. **Return to development version**
+
+```bash
+./mvnw versions:set -DnewVersion=0.0.2-SNAPSHOT -DgenerateBackupPoms=false
+```
+
+Use a non-`SNAPSHOT` version for Central publication.
+
 ## Future Roadmap
 
 - AI-assisted anomaly detection for flaky tests and trend outliers
