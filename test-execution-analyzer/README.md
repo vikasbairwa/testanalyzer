@@ -41,12 +41,6 @@ flowchart LR
     end
 ```
 
-## Dashboard Screenshot
-
-Add your dashboard screenshot file at `docs/images/dashboard.png`, then it will render directly in GitHub:
-
-![TestViz Dashboard](docs/images/dashboard.png)
-
 ## Dual-Use Design: Library vs Service
 
 - `test-viz-core` (library/CLI)
@@ -76,7 +70,7 @@ This split keeps parsing logic reusable while centralizing analytics and observa
 - Per-run LINE coverage from uploaded JaCoCo counters
 - Master coverage from JaCoCo aggregate report (`report-aggregate`)
 
-## Structured Concurrency (Day 12)
+## Structured Concurrency
 
 Upload processing in `ReportProcessingService` uses `StructuredTaskScope.open(...)` with `Joiner.awaitAllSuccessfulOrThrow()` to coordinate:
 
