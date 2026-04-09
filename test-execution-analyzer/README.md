@@ -41,6 +41,12 @@ flowchart LR
     end
 ```
 
+## Dashboard Screenshot
+
+Add your dashboard screenshot file at `docs/images/dashboard.png`, then it will render directly in GitHub:
+
+![TestViz Dashboard](docs/images/dashboard.png)
+
 ## Dual-Use Design: Library vs Service
 
 - `test-viz-core` (library/CLI)
